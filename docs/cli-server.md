@@ -27,12 +27,12 @@ desktop environment or any shared libraries beyond a standard Linux userland.
 frpdesk serve
 ```
 
-By default it listens on `127.0.0.1:8080` and prints the admin URL:
+By default it listens on `127.0.0.1:9888` and prints the admin URL:
 
 ```
 [serve] config: /home/you/.config/frpdesk/config.json
-[serve] listening on: 127.0.0.1:8080
-[serve] admin UI: http://127.0.0.1:8080
+[serve] listening on: 127.0.0.1:9888
+[serve] admin UI: http://127.0.0.1:9888
 [serve] press Ctrl+C or send SIGTERM to stop
 ```
 
@@ -44,7 +44,7 @@ startup, just like the desktop app.
 | Option | Default | Description |
 | --- | --- | --- |
 | `--host` | `127.0.0.1` | Listen address. Use `0.0.0.0` only on a trusted network. |
-| `--port` | `8080` | Listen port, 1–65535. |
+| `--port` | `9888` | Listen port, 1–65535. |
 | `--config-dir` | system user config directory | Directory containing `config.json`. |
 | `--help` | | Show usage and exit. |
 | `--version` | | Print the version and exit. |
@@ -65,11 +65,11 @@ The web interface has **no authentication**. Anyone who can reach the port can
 manage tunnels, read logs, and change configuration.
 
 - Keep the default `127.0.0.1` binding; the server itself has no browser.
-- For remote access, forward the port over SSH and open `http://127.0.0.1:8080`
+- For remote access, forward the port over SSH and open `http://127.0.0.1:9888`
   on your own machine:
 
   ```bash
-  ssh -N -L 8080:127.0.0.1:8080 you@your-server
+  ssh -N -L 9888:127.0.0.1:9888 you@your-server
   ```
 
 - `--host 0.0.0.0` is appropriate only on a trusted LAN with firewall rules that
@@ -86,7 +86,23 @@ are not supported.
 `Ctrl+C` or `SIGTERM` shuts down gracefully: the HTTP server stops accepting
 connections and all tunnels are closed before the process exits.
 
-## Run at boot with systemd
+## User service (no sudo required)
+
+From the directory containing the extracted binary:
+
+```bash
+install -Dm755 frpdesk ~/.local/bin/frpdesk
+export PATH="$HOME/.local/bin:$PATH"
+frpdesk service install --user
+frpdesk service status --user
+journalctl --user -u frpdesk -f
+```
+
+The service starts immediately and at login, using the same configuration as `frpdesk serve`. You can pass `--user` before or after the service action, including `start`, `stop`, `restart`, and `uninstall`. To update, run `frpdesk update` followed by `frpdesk service restart --user`.
+
+To start the user manager at boot and keep it running after logout, enable lingering with `loginctl enable-linger "$USER"` if permitted by the host.
+
+## System service (at boot)
 
 Install the binary in a permanent, system-accessible location such as `/usr/local/bin/frpdesk`, then run:
 

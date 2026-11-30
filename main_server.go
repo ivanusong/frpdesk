@@ -42,14 +42,14 @@ const serveUsage = `frpdesk serve - run the Frpdesk web admin UI without a windo
 Usage:
   frpdesk serve [--host ADDR] [--port PORT] [--config-dir DIR]
   frpdesk update
-  frpdesk service install [--host ADDR] [--port PORT]
-  frpdesk service {status|start|stop|restart|uninstall}
+  frpdesk service [--user] install [--host ADDR] [--port PORT]
+  frpdesk service [--user] {status|start|stop|restart|uninstall}
   frpdesk --version
   frpdesk --help
 
 Options:
   --host         listen address (default 127.0.0.1; use 0.0.0.0 only on a trusted LAN)
-  --port         listen port (default 8080; range 1-65535)
+  --port         listen port (default 9888; range 1-65535)
   --config-dir   config directory containing config.json (default: frpdesk under the
                  platform user config directory)
   -h, --help     show this help
@@ -103,18 +103,17 @@ func runCLI(args []string, stdout, stderr io.Writer) int {
 
 // parseServeOptions 解析 serve 参数；flag.ErrHelp 单独上抛供调用方以 0 退出。
 func parseServeOptions(args []string) (serveOptions, error) {
-	return parseServerFlags("serve", args)
+	return parseServerFlags(flag.NewFlagSet("serve", flag.ContinueOnError), args)
 }
 
-func parseServerFlags(command string, args []string) (serveOptions, error) {
+func parseServerFlags(fs *flag.FlagSet, args []string) (serveOptions, error) {
 	var opts serveOptions
-	fs := flag.NewFlagSet(command, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	if command == "serve" {
+	if fs.Name() == "serve" {
 		fs.StringVar(&opts.ConfigDir, "config-dir", "", "config directory")
 	}
 	fs.StringVar(&opts.Host, "host", "127.0.0.1", "listen address")
-	fs.IntVar(&opts.Port, "port", 8080, "listen port")
+	fs.IntVar(&opts.Port, "port", 9888, "listen port")
 	if err := fs.Parse(args); err != nil {
 		return opts, err
 	}

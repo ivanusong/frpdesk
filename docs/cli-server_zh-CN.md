@@ -26,12 +26,12 @@ frpdesk --version
 frpdesk serve
 ```
 
-默认监听 `127.0.0.1:8080`，并打印管理地址：
+默认监听 `127.0.0.1:9888`，并打印管理地址：
 
 ```
 [serve] config: /home/you/.config/frpdesk/config.json
-[serve] listening on: 127.0.0.1:8080
-[serve] admin UI: http://127.0.0.1:8080
+[serve] listening on: 127.0.0.1:9888
+[serve] admin UI: http://127.0.0.1:9888
 [serve] press Ctrl+C or send SIGTERM to stop
 ```
 
@@ -42,7 +42,7 @@ frpdesk serve
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
 | `--host` | `127.0.0.1` | 监听地址。只应在可信网络使用 `0.0.0.0`。 |
-| `--port` | `8080` | 监听端口，1–65535。 |
+| `--port` | `9888` | 监听端口，1–65535。 |
 | `--config-dir` | 系统用户配置目录 | 存放 `config.json` 的目录。 |
 | `--help` | | 打印帮助后退出。 |
 | `--version` | | 打印版本后退出。 |
@@ -60,10 +60,10 @@ Linux 默认配置路径为 `$XDG_CONFIG_HOME/frpdesk/config.json`；未设置
 网页管理界面**没有鉴权**。任何能访问该端口的人都可以管理隧道、查看日志和修改配置。
 
 - 保持默认的 `127.0.0.1`；服务器本身没有浏览器。
-- 需要远程访问时，用 SSH 端口转发，然后在本机打开 `http://127.0.0.1:8080`：
+- 需要远程访问时，用 SSH 端口转发，然后在本机打开 `http://127.0.0.1:9888`：
 
   ```bash
-  ssh -N -L 8080:127.0.0.1:8080 you@your-server
+  ssh -N -L 9888:127.0.0.1:9888 you@your-server
   ```
 
 - 只有在有防火墙限制、可信的局域网中才考虑 `--host 0.0.0.0`；不要把端口直接暴露到
@@ -77,7 +77,23 @@ CLI 使用与桌面版相同的 `config.json` 格式。可以把已有配置文�
 
 `Ctrl+C` 或 `SIGTERM` 会优雅退出：HTTP 服务停止接受新连接，全部隧道关闭后进程才结束。
 
-## 使用 systemd 开机自启
+## 用户服务（无需 sudo）
+
+在解压后的程序目录运行：
+
+```bash
+install -Dm755 frpdesk ~/.local/bin/frpdesk
+export PATH="$HOME/.local/bin:$PATH"
+frpdesk service install --user
+frpdesk service status --user
+journalctl --user -u frpdesk -f
+```
+
+安装后服务立即启动，之后随用户登录自启，沿用 `frpdesk serve` 的用户配置。`--user` 可以放在服务动作之前或之后，`start`、`stop`、`restart`、`uninstall` 均支持。升级时执行 `frpdesk update`，再用 `frpdesk service restart --user` 重启。
+
+如需开机即启动、退出登录后继续运行，可在主机策略允许时用 `loginctl enable-linger "$USER"` 为当前用户启用 lingering。
+
+## 系统服务（开机自启）
 
 将程序安装到系统服务可访问的固定路径（例如 `/usr/local/bin/frpdesk`），然后运行：
 

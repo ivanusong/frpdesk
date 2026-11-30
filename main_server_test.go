@@ -26,7 +26,7 @@ func TestParseServeOptionsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseServeOptions(nil): %v", err)
 	}
-	if opts.Host != "127.0.0.1" || opts.Port != 8080 || opts.ConfigDir != "" {
+	if opts.Host != "127.0.0.1" || opts.Port != 9888 || opts.ConfigDir != "" {
 		t.Fatalf("默认参数不符：%+v", opts)
 	}
 }
@@ -183,10 +183,10 @@ func TestAccessURL(t *testing.T) {
 		port int
 		want string
 	}{
-		{"127.0.0.1", 8080, "http://127.0.0.1:8080"},
+		{"127.0.0.1", 9888, "http://127.0.0.1:9888"},
 		{"0.0.0.0", 9000, "http://127.0.0.1:9000"},
-		{"::", 8080, "http://[::1]:8080"},
-		{"::1", 8080, "http://[::1]:8080"},
+		{"::", 9888, "http://[::1]:9888"},
+		{"::1", 9888, "http://[::1]:9888"},
 		{"192.168.1.5", 7000, "http://192.168.1.5:7000"},
 	}
 	for _, tc := range cases {

@@ -73,6 +73,50 @@ func TestCLIUpdateRelease(t *testing.T) {
 	}
 }
 
+func TestCLIUserService(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("systemd service commands require Linux")
+	}
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("PATH", dir)
+	if err := os.WriteFile(filepath.Join(dir, "systemctl"), []byte("#!/bin/sh\necho \"$@\"\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "systemd", "user", serviceName)
+	var out bytes.Buffer
+	for _, tc := range []struct {
+		args []string
+		want []string
+	}{
+		{[]string{"install", "--user"}, []string{"daemon-reload", "enable --now frpdesk.service"}},
+		{[]string{"--user", "status"}, []string{"status frpdesk.service"}},
+		{[]string{"start", "--user"}, []string{"start frpdesk.service"}},
+		{[]string{"--user", "stop"}, []string{"stop frpdesk.service"}},
+		{[]string{"restart", "--user"}, []string{"restart frpdesk.service"}},
+		{[]string{"--user", "uninstall"}, []string{"disable --now frpdesk.service", "daemon-reload"}},
+	} {
+		out.Reset()
+		if code := runCLIService(tc.args, &out, &out); code != cliExitOK {
+			t.Fatalf("%v: code %d, %s", tc.args, code, &out)
+		}
+		for _, call := range tc.want {
+			if !strings.Contains(out.String(), "--no-pager --user "+call+"\n") {
+				t.Fatalf("%v: systemctl calls = %q", tc.args, &out)
+			}
+		}
+		if tc.args[0] == "install" {
+			data, err := os.ReadFile(path)
+			if err != nil || !strings.Contains(string(data), "WantedBy=default.target") || !strings.Contains(string(data), `serve --host "127.0.0.1" --port 9888`+"\n") || strings.Contains(string(data), "DynamicUser=") {
+				t.Fatalf("user unit = %s, %v", data, err)
+			}
+		}
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("uninstalled user unit: %v", err)
+	}
+}
+
 func TestCLIServiceLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), serviceName)
 	var calls []string
@@ -82,7 +126,7 @@ func TestCLIServiceLifecycle(t *testing.T) {
 	}
 	opts := serveOptions{Host: "fe80::1%eth0", Port: 8081}
 	for range 2 {
-		if err := installService(path, "/opt/frp desk/frpdesk", opts, ctl); err != nil {
+		if err := installService(path, "/opt/frp desk/frpdesk", opts, false, ctl); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -105,7 +149,7 @@ func TestCLIServiceLifecycle(t *testing.T) {
 	if err := os.WriteFile(path, []byte("manual unit"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := installService(path, "/bin/frpdesk", opts, ctl); err == nil {
+	if err := installService(path, "/bin/frpdesk", opts, false, ctl); err == nil {
 		t.Fatal("replaced hand-written unit")
 	}
 	if err := uninstallService(path, ctl); err == nil {

@@ -89,7 +89,7 @@ tasks:
     cmds:
       - bash build.sh cli/linux/amd64 cli/linux/arm64
 
-  # 本机以服务端模式运行（server + production tag；默认 127.0.0.1:8080）
+  # 本机以服务端模式运行（server + production tag；默认 127.0.0.1:9888）
   cli:run:
     deps: [build:frontend]
     cmds:
