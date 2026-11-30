@@ -37,7 +37,7 @@ Package names include the app name and version before the platform suffix shown 
 
 Linux desktop packages target Ubuntu 24.04 or compatible systems and require GTK 4 and WebKitGTK 6.0. On Ubuntu, install them with `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4`. License documents for Windows and Linux are available in the separate `licenses.zip` release asset.
 
-The `frpdesk-cli-*` package is a separate headless build for Linux servers. Use `frpdesk update` to upgrade and `frpdesk service install --user` for systemd autostart at login. It serves the same web interface through `frpdesk serve` (default `http://127.0.0.1:9888`). The web UI has no authentication, so keep it on localhost or a trusted network, or use an SSH port forward. Do not run the desktop app and `serve` against the same config directory at the same time. See [Headless Server (`frpdesk serve`)](docs/cli-server.md) for options, configuration paths, shutdown, and service management.
+The `frpdesk-cli-*` package is a separate headless build for Linux servers. Use `frpdesk update` to upgrade and `frpdesk service install` for systemd autostart (at login for ordinary users, at boot for root). It serves the same web interface through `frpdesk serve` (default `http://127.0.0.1:9888`). The web UI has no authentication, so keep it on localhost or a trusted network, or use an SSH port forward. Do not run the desktop app and `serve` against the same config directory at the same time. See [Headless Server (`frpdesk serve`)](docs/cli-server.md) for options, configuration paths, shutdown, and service management.
 
 ## Server Setup (FRPS)
 

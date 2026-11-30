@@ -117,6 +117,35 @@ func TestCLIUserService(t *testing.T) {
 	}
 }
 
+func TestCLIServiceScope(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("systemd service commands require Linux")
+	}
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	if err := os.WriteFile(filepath.Join(dir, "systemctl"), []byte("#!/bin/sh\necho \"$@\"\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		user bool
+	}{
+		{[]string{"status"}, os.Geteuid() != 0},
+		{[]string{"status", "--system"}, false},
+		{[]string{"--system", "status"}, false},
+		{[]string{"status", "--user"}, true},
+	} {
+		var out bytes.Buffer
+		if code := runCLIService(tc.args, &out, &out); code != cliExitOK || strings.Contains(out.String(), "--user") != tc.user {
+			t.Fatalf("%v: exit %d, systemctl args %q", tc.args, code, &out)
+		}
+	}
+	if code := runCLIService([]string{"--user", "status", "--system"}, io.Discard, io.Discard); code != cliExitUsage {
+		t.Fatalf("conflicting scopes: exit %d", code)
+	}
+}
+
 func TestCLIServiceLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), serviceName)
 	var calls []string

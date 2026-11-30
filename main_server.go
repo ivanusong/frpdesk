@@ -42,8 +42,8 @@ const serveUsage = `frpdesk serve - run the Frpdesk web admin UI without a windo
 Usage:
   frpdesk serve [--host ADDR] [--port PORT] [--config-dir DIR]
   frpdesk update
-  frpdesk service [--user] install [--host ADDR] [--port PORT]
-  frpdesk service [--user] {status|start|stop|restart|uninstall}
+  frpdesk service [--user|--system] install [--host ADDR] [--port PORT]
+  frpdesk service [--user|--system] {status|start|stop|restart|uninstall}
   frpdesk --version
   frpdesk --help
 

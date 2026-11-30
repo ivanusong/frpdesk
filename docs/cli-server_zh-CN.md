@@ -84,12 +84,12 @@ CLI 使用与桌面版相同的 `config.json` 格式。可以把已有配置文�
 ```bash
 install -Dm755 frpdesk ~/.local/bin/frpdesk
 export PATH="$HOME/.local/bin:$PATH"
-frpdesk service install --user
-frpdesk service status --user
+frpdesk service install
+frpdesk service status
 journalctl --user -u frpdesk -f
 ```
 
-安装后服务立即启动，之后随用户登录自启，沿用 `frpdesk serve` 的用户配置。`--user` 可以放在服务动作之前或之后，`start`、`stop`、`restart`、`uninstall` 均支持。升级时执行 `frpdesk update`，再用 `frpdesk service restart --user` 重启。
+安装后服务立即启动，之后随用户登录自启，沿用 `frpdesk serve` 的用户配置。所有服务命令默认按执行身份选择范围：普通用户管理自己的服务，root（包括使用 `sudo`）管理系统服务。需要指定范围时，可在动作前后加 `--user` 或 `--system`。升级时执行 `frpdesk update`，再用 `frpdesk service restart` 重启。
 
 如需开机即启动、退出登录后继续运行，可在主机策略允许时用 `loginctl enable-linger "$USER"` 为当前用户启用 lingering。
 
@@ -99,7 +99,7 @@ journalctl --user -u frpdesk -f
 
 ```bash
 sudo frpdesk service install
-frpdesk service status
+frpdesk service status --system
 journalctl -u frpdesk -f
 ```
 

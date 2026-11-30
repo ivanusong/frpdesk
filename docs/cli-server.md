@@ -93,12 +93,12 @@ From the directory containing the extracted binary:
 ```bash
 install -Dm755 frpdesk ~/.local/bin/frpdesk
 export PATH="$HOME/.local/bin:$PATH"
-frpdesk service install --user
-frpdesk service status --user
+frpdesk service install
+frpdesk service status
 journalctl --user -u frpdesk -f
 ```
 
-The service starts immediately and at login, using the same configuration as `frpdesk serve`. You can pass `--user` before or after the service action, including `start`, `stop`, `restart`, and `uninstall`. To update, run `frpdesk update` followed by `frpdesk service restart --user`.
+The service starts immediately and at login, using the same configuration as `frpdesk serve`. All service commands select the user service for ordinary users and the system service for root (including `sudo`). You can override this with `--user` or `--system` before or after the action. To update, run `frpdesk update` followed by `frpdesk service restart`.
 
 To start the user manager at boot and keep it running after logout, enable lingering with `loginctl enable-linger "$USER"` if permitted by the host.
 
@@ -108,7 +108,7 @@ Install the binary in a permanent, system-accessible location such as `/usr/loca
 
 ```bash
 sudo frpdesk service install
-frpdesk service status
+frpdesk service status --system
 journalctl -u frpdesk -f
 ```
 
