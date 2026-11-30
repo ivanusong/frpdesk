@@ -9,6 +9,7 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -40,6 +41,9 @@ const serveUsage = `frpdesk serve - run the Frpdesk web admin UI without a windo
 
 Usage:
   frpdesk serve [--host ADDR] [--port PORT] [--config-dir DIR]
+  frpdesk update
+  frpdesk service install [--host ADDR] [--port PORT]
+  frpdesk service {status|start|stop|restart|uninstall}
   frpdesk --version
   frpdesk --help
 
@@ -85,27 +89,37 @@ func runCLI(args []string, stdout, stderr io.Writer) int {
 	case "--version", "-version", "version":
 		fmt.Fprintln(stdout, currentVersion)
 		return cliExitOK
+	case "update":
+		return runCLIUpdate(args[1:], stdout, stderr)
+	case "service":
+		return runCLIService(args[1:], stdout, stderr)
 	case "serve":
 		return runServe(args[1:], stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "unknown command %q (available: serve; see --help)\n", args[0])
+		fmt.Fprintf(stderr, "unknown command %q (see --help)\n", args[0])
 		return cliExitUsage
 	}
 }
 
 // parseServeOptions 解析 serve 参数；flag.ErrHelp 单独上抛供调用方以 0 退出。
 func parseServeOptions(args []string) (serveOptions, error) {
+	return parseServerFlags("serve", args)
+}
+
+func parseServerFlags(command string, args []string) (serveOptions, error) {
 	var opts serveOptions
-	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
-	fs.SetOutput(io.Discard) // 错误由调用方统一渲染，避免重复输出
+	fs := flag.NewFlagSet(command, flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	if command == "serve" {
+		fs.StringVar(&opts.ConfigDir, "config-dir", "", "config directory")
+	}
 	fs.StringVar(&opts.Host, "host", "127.0.0.1", "listen address")
 	fs.IntVar(&opts.Port, "port", 8080, "listen port")
-	fs.StringVar(&opts.ConfigDir, "config-dir", "", "config directory")
 	if err := fs.Parse(args); err != nil {
 		return opts, err
 	}
 	if fs.NArg() > 0 {
-		return opts, fmt.Errorf("serve does not accept positional arguments: %s", strings.Join(fs.Args(), " "))
+		return opts, fmt.Errorf("%s does not accept positional arguments: %s", fs.Name(), strings.Join(fs.Args(), " "))
 	}
 	opts.Host = strings.TrimSpace(opts.Host)
 	// 允许传入 [::1] 形式，统一去掉方括号（net.JoinHostPort 会自行补）
@@ -246,6 +260,9 @@ func newServerApplication(opts serveOptions, store *configstore.Store) (*applica
 	return app, svc
 }
 
+//go:embed assets/icon.svg
+var serverIcon []byte
+
 // serverAssets 在静态资源前注入服务端标记（首帧前生效），其余路径交给 Wails 资源服务。
 // 前端据此隐藏退出/登录自启/桌面更新入口，并取消 macOS 标题栏红绿灯留白。
 func serverAssets() http.Handler {
@@ -256,6 +273,11 @@ func serverAssets() http.Handler {
 	}
 	page := injectServerMode(raw)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/favicon.svg" {
+			w.Header().Set("Content-Type", "image/svg+xml")
+			http.ServeContent(w, r, "favicon.svg", time.Time{}, bytes.NewReader(serverIcon))
+			return
+		}
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Content-Length", strconv.Itoa(len(page)))
@@ -272,7 +294,7 @@ func serverAssets() http.Handler {
 // serverModeMarker 在浏览器首帧前写入服务端模式与“非 macOS 桌面”标记。
 const serverModeMarker = `<script>window.__FRPDESK_SERVER__=true;` +
 	`document.documentElement.dataset.runtimeMode="server";` +
-	`document.documentElement.dataset.noMac="";</script>`
+	`document.documentElement.dataset.noMac="";</script><link rel="icon" type="image/svg+xml" href="/favicon.svg">`
 
 // injectServerMode 把标记插入 <head> 之后；找不到 head 时前置（保持可服务性）。
 func injectServerMode(html []byte) []byte {

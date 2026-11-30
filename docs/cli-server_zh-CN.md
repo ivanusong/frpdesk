@@ -3,8 +3,7 @@
 # 无头服务端（`frpdesk serve`）
 
 CLI 包在 Linux 服务器上提供与桌面版相同的 Frpdesk 网页界面，不创建窗口、菜单栏，
-也不需要桌面会话。它与桌面版是独立构建：不依赖 GTK / WebKitGTK，也不检查或安装
-应用内更新。
+也不需要桌面会话。CLI 独立构建，无需 GTK 或 WebKitGTK，可通过 `frpdesk update` 升级。
 
 ## 安装
 
@@ -78,48 +77,25 @@ CLI 使用与桌面版相同的 `config.json` 格式。可以把已有配置文�
 
 `Ctrl+C` 或 `SIGTERM` 会优雅退出：HTTP 服务停止接受新连接，全部隧道关闭后进程才结束。
 
-## systemd 示例
+## 使用 systemd 开机自启
 
-```ini
-# /etc/systemd/system/frpdesk.service
-[Unit]
-Description=Frpdesk web admin
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=frpdesk
-Group=frpdesk
-ExecStart=/usr/local/bin/frpdesk serve --host 127.0.0.1 --port 8080 --config-dir /var/lib/frpdesk
-Restart=on-failure
-RestartSec=5s
-
-[Install]
-WantedBy=multi-user.target
-```
+将程序安装到系统服务可访问的固定路径（例如 `/usr/local/bin/frpdesk`），然后运行：
 
 ```bash
-sudo useradd --system --home /var/lib/frpdesk --shell /usr/sbin/nologin frpdesk
-sudo install -d -m 0700 -o frpdesk -g frpdesk /var/lib/frpdesk
-sudo systemctl daemon-reload
-sudo systemctl enable --now frpdesk
+sudo frpdesk service install
+frpdesk service status
 journalctl -u frpdesk -f
 ```
 
-服务以非特权用户运行，只监听回环地址，配置存放在 `/var/lib/frpdesk`。请按实际
-系统调整用户名和路径。
+安装后会立即启动并启用开机自启。可在 `service install` 后传入 `--host` 和 `--port` 自定义监听地址与端口。服务以 systemd 分配的非特权用户运行，配置文件位于 `/var/lib/frpdesk/config.json`。如需沿用前台运行时的配置，先停掉前台进程，再复制配置文件，并将文件的所有者和权限设置为服务用户可读写。
+
+用 `sudo frpdesk service start`、`stop`、`restart` 控制服务。要更改安装参数，可执行 `sudo frpdesk service uninstall` 后重新安装。卸载会停止服务、取消自启，保留已有配置。
 
 ## 升级
 
-CLI 构建不包含应用内更新。替换二进制后重启服务：
-
 ```bash
-sudo systemctl stop frpdesk
-tar -xzf frpdesk-cli-<版本>-linux-amd64.tar.gz
-sudo install -m 0755 frpdesk /usr/local/bin/frpdesk
-sudo systemctl start frpdesk
+sudo frpdesk update
+sudo frpdesk service restart
 ```
 
-桌面包（`frpdesk-<版本>-linux-<架构>.tar.gz`）仍是图形界面版本；CLI 包是无头服务端
-构建，不进入桌面版的更新清单。
+更新命令检查 GitHub 上的最新稳定版，下载当前 CPU 架构的 CLI 包，校验 SHA-256 后替换可执行文件。执行者需要对安装目录有写权限。若直接运行 `frpdesk serve`，更新后重启前台进程即可。

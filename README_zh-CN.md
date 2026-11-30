@@ -37,7 +37,7 @@ Frpdesk 是 [frp](https://github.com/fatedier/frp) 的桌面客户端，通过�
 
 Linux 桌面包面向 Ubuntu 24.04 或兼容系统，需要 GTK 4 与 WebKitGTK 6.0；Ubuntu 可执行 `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` 安装。Windows 和 Linux 的许可文档可下载发布页中单独的 `licenses.zip` 附件。
 
-`frpdesk-cli-*` 是面向 Linux 服务器的独立无头构建：不依赖 GTK、WebKitGTK，也没有窗口、托盘和应用内更新。它通过 `frpdesk serve` 提供同一套网页界面（默认 `http://127.0.0.1:8080`）。网页管理界面没有鉴权，请保持在本机或可信网络，或使用 SSH 端口转发访问；桌面版与 `serve` 不要同时使用同一配置目录。参数、配置路径、退出方式与 systemd 示例见 [无头服务端（`frpdesk serve`）](docs/cli-server_zh-CN.md)。
+`frpdesk-cli-*` 是面向 Linux 服务器的独立无头构建：不依赖 GTK、WebKitGTK，可用 `frpdesk update` 升级，用 `sudo frpdesk service install` 设置 systemd 开机自启。它通过 `frpdesk serve` 提供同一套网页界面（默认 `http://127.0.0.1:8080`）。网页管理界面没有鉴权，请保持在本机或可信网络，或使用 SSH 端口转发访问；桌面版与 `serve` 不要同时使用同一配置目录。参数、配置路径、退出方式与服务管理命令见 [无头服务端（`frpdesk serve`）](docs/cli-server_zh-CN.md)。
 
 ## 服务端准备（FRPS）
 

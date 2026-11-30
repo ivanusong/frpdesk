@@ -315,7 +315,10 @@ func TestServerLifecycle(t *testing.T) {
 
 	// HTML：注入服务端标记，前端据此隐藏桌面入口
 	body := httpGet(t, base+"/")
-	for _, want := range []string{"__FRPDESK_SERVER__", "Frpdesk"} {
+	if icon := httpGet(t, base+"/favicon.svg"); !bytes.Equal(icon, serverIcon) {
+		t.Fatal("favicon does not match the application icon")
+	}
+	for _, want := range []string{"__FRPDESK_SERVER__", "Frpdesk", `href="/favicon.svg"`} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("首页缺少 %q", want)
 		}

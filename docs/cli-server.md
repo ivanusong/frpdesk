@@ -4,7 +4,7 @@ English | [简体中文](cli-server_zh-CN.md)
 
 The CLI package runs the same Frpdesk web interface on a Linux server, without a
 window, menu bar, or desktop session. It is a separate build from the desktop app:
-it needs no GTK or WebKitGTK, and it never checks for or installs app updates.
+it needs no GTK or WebKitGTK. Use `frpdesk update` to install a new CLI release.
 
 ## Install
 
@@ -86,50 +86,25 @@ are not supported.
 `Ctrl+C` or `SIGTERM` shuts down gracefully: the HTTP server stops accepting
 connections and all tunnels are closed before the process exits.
 
-## systemd example
+## Run at boot with systemd
 
-```ini
-# /etc/systemd/system/frpdesk.service
-[Unit]
-Description=Frpdesk web admin
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=frpdesk
-Group=frpdesk
-ExecStart=/usr/local/bin/frpdesk serve --host 127.0.0.1 --port 8080 --config-dir /var/lib/frpdesk
-Restart=on-failure
-RestartSec=5s
-
-[Install]
-WantedBy=multi-user.target
-```
+Install the binary in a permanent, system-accessible location such as `/usr/local/bin/frpdesk`, then run:
 
 ```bash
-sudo useradd --system --home /var/lib/frpdesk --shell /usr/sbin/nologin frpdesk
-sudo install -d -m 0700 -o frpdesk -g frpdesk /var/lib/frpdesk
-sudo systemctl daemon-reload
-sudo systemctl enable --now frpdesk
+sudo frpdesk service install
+frpdesk service status
 journalctl -u frpdesk -f
 ```
 
-The service runs as an unprivileged user, listens only on loopback, and keeps
-its configuration in `/var/lib/frpdesk`. Adjust the user and path to match your
-system.
+Installation starts the service immediately and enables it at boot. To choose a different listen address or port, pass `--host` and `--port` to `service install`. The service runs as an unprivileged systemd user and stores its configuration in `/var/lib/frpdesk/config.json`. To reuse a configuration from a foreground server, stop it first and copy its configuration into the service state directory with ownership and permissions suitable for the service user.
+
+Use `sudo frpdesk service start`, `stop`, or `restart` to control it. To change the installed options, run `sudo frpdesk service uninstall` and install again. Uninstall stops and disables the service and retains its configuration.
 
 ## Upgrade
 
-There is no in-app updater in the CLI build. Replace the binary and restart:
-
 ```bash
-sudo systemctl stop frpdesk
-tar -xzf frpdesk-cli-<version>-linux-amd64.tar.gz
-sudo install -m 0755 frpdesk /usr/local/bin/frpdesk
-sudo systemctl start frpdesk
+sudo frpdesk update
+sudo frpdesk service restart
 ```
 
-The desktop packages (`frpdesk-<version>-linux-<arch>.tar.gz`) remain the GUI
-build. The CLI archives are the headless server build and are not part of the
-desktop update manifest.
+The update command checks the latest stable GitHub release, downloads the CLI archive for this CPU and verifies its SHA-256 before replacing the executable. Run it with write access to the installation directory. If you run `frpdesk serve` directly, restart the foreground process after updating.
